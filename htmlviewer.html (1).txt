@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Top Patlatma Oyunu</title><style>body{display:flex;flex-direction:column;align-items:center;font-family:Arial,sans-serif;background:#222;color:#fff}#topbar{width:100%;display:flex;justify-content:space-between;padding:10px 50px}#score{font-size:24px}#chain-btn{font-size:16px;padding:5px 10px;cursor:pointer;border:none;border-radius:5px;background:#555;color:#fff;transition:.3s}#chain-btn.locked{background:#333;cursor:not-allowed}#chain-btn.active{background:#28a745;cursor:default}#grid{display:grid;grid-template-columns:repeat(8,50px);grid-template-rows:repeat(8,50px);gap:5px;transition:opacity 1s;margin-top:20px}.ball{width:50px;height:50px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .2s,opacity .5s}.ball:hover{transform:scale(1.2)}</style></head><body><div id="topbar"><button id="chain-btn" class="locked">Zincirleme Patlama (550 puan)</button><div id="score">Puan: 0</div></div><div id="grid"></div><script>const grid = document.getElementById('grid');
+  const scoreDisplay = document.getElementById('score');
+  const chainBtn = document.getElementById('chain-btn');
+  const rows = 8;
+  const cols = 8;
+  const colors = ['red', 'blue', 'green', 'yellow', 'purple', 'orange'];
+  let score = 0;
+  let balls = [];
+  let chainActive = false;
+  let chainTimeout = null;
+
+  function createGrid() {
+    grid.style.opacity = 1;
+    balls = [];
+    grid.innerHTML = '';
+    for (let r = 0; r < rows; r++) {
+      balls[r] = [];
+      for (let c = 0; c < cols; c++) {
+        const ball = document.createElement('div');
+        ball.classList.add('ball');
+        ball.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        ball.dataset.row = r;
+        ball.dataset.col = c;
+        ball.addEventListener('click', () => popBall(r, c));
+        grid.appendChild(ball);
+        balls[r][c] = ball;
+      }
+    }
+  }
+
+  function popBall(r, c) {
+    const ball = balls[r][c];
+    if (!ball) return;
+    const color = ball.style.backgroundColor;
+    removeBall(r, c);
+    
+    if (chainActive) {
+      const queue = [[r,c]];
+      while(queue.length) {
+        const [x,y] = queue.pop();
+        const neighbors = [
+          [x-1,y],[x+1,y],[x,y-1],[x,y+1]
+        ];
+        neighbors.forEach(([nx,ny]) => {
+          if(nx >=0 && nx < rows && ny >=0 && ny < cols){
+            const neighbor = balls[nx][ny];
+            if(neighbor && neighbor.style.backgroundColor === color){
+              removeBall(nx, ny);
+              queue.push([nx, ny]);
+            }
+          }
+        });
+      }
+    }
+
+    if (balls.flat().every(b => b===null)) {
+      grid.style.opacity = 0;
+      setTimeout(()=>createGrid(), 1000);
+    }
+  }
+
+  function removeBall(r,c){
+    const ball = balls[r][c];
+    if(!ball) return;
+    ball.style.opacity = 0;
+    balls[r][c] = null;
+    score += 10;
+    scoreDisplay.textContent = 'Puan: ' + score;
+    updateChainButton();
+  }
+
+  function updateChainButton(){
+    if(!chainActive && score >= 550){
+      chainBtn.classList.remove('locked');
+      chainBtn.textContent = 'Zincirleme Patlama (Satın Al)';
+    } else if(!chainActive){
+      chainBtn.classList.add('locked');
+      chainBtn.textContent = 'Zincirleme Patlama (550 puan)';
+    }
+  }
+
+  chainBtn.addEventListener('click', ()=>{
+    if(chainActive || score < 550) return;
+
+    // Satın al ve aktive et
+    score -= 550;
+    scoreDisplay.textContent = 'Puan: ' + score;
+    chainActive = true;
+    chainBtn.classList.add('active');
+    chainBtn.textContent = 'Zincirleme Patlama (20s)';
+    chainBtn.disabled = true;
+
+    // 20 saniye sonra devre dışı bırak
+    chainTimeout = setTimeout(()=>{
+      chainActive = false;
+      chainBtn.classList.remove('active');
+      chainBtn.disabled = false;
+      updateChainButton();
+    }, 20000);
+  });
+
+  createGrid();</script></body></html>
